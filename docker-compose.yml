@@ -1,0 +1,43 @@
+services:
+  mysql:
+    image: mysql:latest
+    container_name: mysql
+    environment:
+      - MYSQL_PASSWORD=journal
+      - MYSQL_USER=journal
+      - MYSQL_ROOT_PASSWORD=root123
+      - MYSQL_DATABASE=db
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - twotier
+    healthcheck:
+      test: ["CMD","mysqladmin","ping","-h","127.0.0.1","-uroot","-proot123"]
+      interval: 10s
+      retries: 5
+      start_period: 60s
+      timeout: 5s
+
+  pythonapp:
+    build:
+      context: .
+    container_name: pythonapp
+    environment:
+      - MYSQL_HOST=mysql
+      - MYSQL_USER=journal
+      - MYSQL_PASSWORD=journal
+      - MYSQL_DB=db
+    networks:
+      - twotier
+    ports:
+      - "5000:5000"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    restart: always
+
+volumes:
+  mysql_data:
+
+networks:
+  twotier:
