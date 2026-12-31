@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trade journal</title>
+<style>
+  :root { color-scheme: light dark; --win: light-dark(#0b6e4f,#4fd1a5); --loss: light-dark(#b3261e,#ff8a80); --line: light-dark(#c9d1dc,#394454); }
+  body { font-family: "IBM Plex Sans", system-ui, sans-serif; background: light-dark(#f3f5f8,#141a24); max-width: 46rem; margin: 2rem auto; padding: 0 1rem; font-variant-numeric: tabular-nums; }
+  h1 { font-size: 1.25rem; }
+  .total { font-size: 3rem; font-weight: 700; margin: 0; }
+  form.add { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1.5rem 0; }
+  input, select, button { font: inherit; padding: .4rem .6rem; }
+  input { width: 7rem; }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: right; padding: .5rem; border-bottom: 1px solid var(--line); }
+  th:first-child, td:first-child { text-align: left; }
+  .win { color: var(--win); } .loss { color: var(--loss); }
+</style>
+</head>
+<body>
+  <h1>Trade journal</h1>
+  <p class="total {{ 'win' if total > 0 else 'loss' if total < 0 }}">${{ '{:,.2f}'.format(total) }}</p>
+  <p>{{ trades|length }} trades, {{ win_rate }}% winners</p>
+
+  <form class="add" method="post" action="{{ url_for('add') }}">
+    <select name="symbol" aria-label="Symbol">{% for s in symbols %}<option>{{ s }}</option>{% endfor %}</select>
+    <select name="side" aria-label="Side"><option value="long">Long</option><option value="short">Short</option></select>
+    <input name="qty" type="number" step="0.0001" min="0.0001" placeholder="Quantity" aria-label="Quantity" required>
+    <input name="entry" type="number" step="0.01" placeholder="Entry" aria-label="Entry price" required>
+    <input name="exit" type="number" step="0.01" placeholder="Exit" aria-label="Exit price" required>
+    <button>Add trade</button>
+  </form>
+
+  {% if trades %}
+  <div class="scroll"><table>
+    <tr><th>Symbol</th><th>Side</th><th>Qty</th><th>Entry</th><th>Exit</th><th>P&amp;L ($)</th><th></th></tr>
+    {% for t in trades %}
+    <tr>
+      <td>{{ t[1] }}</td><td>{{ t[2] }}</td><td>{{ '%g'|format(t[3]) }}</td><td>{{ t[4] }}</td><td>{{ t[5] }}</td>
+      <td class="{{ 'win' if t[6] > 0 else 'loss' if t[6] < 0 }}">{{ t[6] }}</td>
+      <td><form method="post" action="{{ url_for('delete', trade_id=t[0]) }}"><button>Delete</button></form></td>
+    </tr>
+    {% endfor %}
+  </table></div>
+  {% else %}
+  <p>No trades yet. Add your first one above.</p>
+  {% endif %}
+</body>
+</html>
